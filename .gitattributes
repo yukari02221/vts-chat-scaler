@@ -1,4 +1,108 @@
+# >>> claude-code-conventions managed block >>>
+# この区切りの内側は sync で上書きされる。リポ固有の規則は区切りの下に書く
+# .gitattributes — 改行コードとファイル属性の統一
+#
+# Windows + Git Bash 環境で shell スクリプトや設定ファイルが CRLF 化されるのを防ぐ。
+# BL-008 で導入。
+#
+# 背景:
+#   Windows Git の既定動作は checkout 時に LF→CRLF 変換を行う。
+#   しかし bash スクリプトに \r が混入すると実行時エラーになるため、
+#   hook 類は eol=lf で LF 固定する。
+
+# ========================================
+# 全テキストファイルの自動正規化
+# ========================================
+# git add 時に改行を正規化して格納する。
+# checkout 時は OS の既定に従う（ただし eol=lf 指定ファイルを除く）。
 * text=auto
+
+# ========================================
+# Shell スクリプト・hook — LF 固定
+# ========================================
+# bash / sh は LF を前提とする。CRLF が混入すると実行エラーになる場合がある。
 *.sh text eol=lf
+.githooks/* text eol=lf
+.githooks/**/*.sh text eol=lf
+.claude/hooks/*.sh text eol=lf
+
+# ========================================
+# テキスト系ファイル — LF 固定
+# ========================================
+# Markdown / JSON / YAML / TOML — diff の一貫性と cross-platform 互換のため。
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+
+# bats テストファイル（bash スクリプトの一種）
+*.bats text eol=lf
+
+# PlantUML インクルード（BL-085）。templates/skills/diagram/style.iuml は下流への verbatim
+# 配布物であり、sync-downstream は上流・下流の working tree を sha256 照合するため、
+# checkout 時の改行差だけで locally_modified を誤検知する。
+*.iuml text eol=lf
+
+# Python スクリプト — LF 固定
+# BL-056 `rules/python-script-guidelines.md §12` で本ルールを規定。
+# 当初は BL-058 (scaffold Python 化) で同時追加予定だったが、BL-069 (bats 計測)
+# で `.claude/sessions/.../scripts/*.py` が先に登場したため BL-069 で先食い対応。
+*.py text eol=lf
+
+# ========================================
+# 設定ファイル・テンプレート — LF 固定
+# ========================================
+.trunk-branch text eol=lf
+.gitignore text eol=lf
+# gitignore テンプレート (templates/gitignore/*.gitignore) も LF 固定 (BL-076)。
+# 上の `.gitignore` は完全一致のみで `*.gitignore` 名のひな形にマッチしないため別途指定。
+# CRLF のままだと Docker (Linux) の grep '^...$' が行末の \r に阻まれ scaffold.bats が FAIL する。
+*.gitignore text eol=lf
+.gitattributes text eol=lf
+.editorconfig text eol=lf
+Makefile text eol=lf
+
+# 配布テンプレート (BL-085)。scaffold は CLAUDE.md.template を newline="" で byte 透過して
+# 下流 CLAUDE.md を生成するため、CRLF のままだと生成物の改行が上流 checkout の OS に依存する。
+# また CRLF は Linux の grep '^...$' を行末の \r で外すため、tests/scaffold.bats が
+# アサーションを弱める回避を強いられていた（BL-076 の *.gitignore と同一の失敗パターン）。
+*.template text eol=lf
+
+# Dockerfile (BL-085)。cc-bats は本リポのテスト標準環境 (rules/test-layering.md §9) であり、
+# ビルド入力の改行が checkout 環境で変わらないよう固定する。
+Dockerfile text eol=lf
+
+# ========================================
+# C# / .NET の資産 — 作業ツリーは CRLF（BL-100）
+# ========================================
+# git の中は text の正規化で LF。Windows の作業ツリーは既定でも CRLF なので、Linux・Docker で
+# 取り出したときに揃う。区切りの下に eol=lf を書いたリポはそちらが勝つ。
+# *.config は .editorconfig に一致しない（上の .editorconfig は LF のまま）。
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.props text eol=crlf
+*.targets text eol=crlf
+*.sln text eol=crlf
+*.slnx text eol=crlf
+*.xaml text eol=crlf
+*.resx text eol=crlf
+*.config text eol=crlf
+
+# ========================================
+# バイナリファイル — 変換しない
+# ========================================
 *.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
 *.ico binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+# <<< claude-code-conventions managed block <<<
